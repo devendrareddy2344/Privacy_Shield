@@ -1,0 +1,206 @@
+[
+  {
+    "id": 1,
+    "message": "Contact Ravi Kumar at 98765 43210.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 8,
+        "end": 18
+      },
+      {
+        "type": "PHONE",
+        "start": 22,
+        "end": 33
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "message": "Send the invoice to priya@example.com.",
+    "entities": [
+      {
+        "type": "EMAIL",
+        "start": 20,
+        "end": 37
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "message": "Customer PAN is ABCDE1234F.",
+    "entities": [
+      {
+        "type": "PAN",
+        "start": 16,
+        "end": 26
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "message": "Verify Aadhaar 2345 6789 0123.",
+    "entities": [
+      {
+        "type": "AADHAAR",
+        "start": 15,
+        "end": 29
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "message": "GSTIN is 29ABCDE1234F1Z5.",
+    "entities": [
+      {
+        "type": "GSTIN",
+        "start": 9,
+        "end": 24
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "message": "Account number 123456789012 belongs to Suresh Reddy.",
+    "entities": [
+      {
+        "type": "BANK_ACCOUNT",
+        "start": 15,
+        "end": 27
+      },
+      {
+        "type": "PERSON",
+        "start": 39,
+        "end": 51
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "message": "Ravi K. needs an update about order 45678.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 0,
+        "end": 7
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "message": "Priya Sharma purchased a product for ₹2,500.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 0,
+        "end": 12
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "message": "Email Rahul at rahul@example.com or call 9123456789.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 6,
+        "end": 11
+      },
+      {
+        "type": "EMAIL",
+        "start": 15,
+        "end": 32
+      },
+      {
+        "type": "PHONE",
+        "start": 41,
+        "end": 51
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "message": "Customer account 987654321098 has an outstanding balance of ₹5,000.",
+    "entities": [
+      {
+        "type": "BANK_ACCOUNT",
+        "start": 17,
+        "end": 29
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "message": "Order 45678 costs ₹2,500 and ships on 12/05/2026.",
+    "entities": []
+  },
+  {
+    "id": 12,
+    "message": "Invoice 784512 and transaction reference 987654321012 are pending.",
+    "entities": []
+  },
+  {
+    "id": 13,
+    "message": "Tracking number 987654321012 is scheduled for tomorrow.",
+    "entities": []
+  },
+  {
+    "id": 14,
+    "message": "Contact RAVI KUMAR at +91 98765 43210. Contact ravi kumar at 9876543210.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 8,
+        "end": 18
+      },
+      {
+        "type": "PHONE",
+        "start": 22,
+        "end": 37
+      },
+      {
+        "type": "PERSON",
+        "start": 47,
+        "end": 57
+      },
+      {
+        "type": "PHONE",
+        "start": 61,
+        "end": 71
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "message": "Beneficiary account number 444433332222 is pending review.",
+    "entities": [
+      {
+        "type": "BANK_ACCOUNT",
+        "start": 27,
+        "end": 39
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "message": "Please email Priya Sharma at priya.sharma@example.com about PAN ABCDE1234F.",
+    "entities": [
+      {
+        "type": "PERSON",
+        "start": 13,
+        "end": 25
+      },
+      {
+        "type": "EMAIL",
+        "start": 29,
+        "end": 53
+      },
+      {
+        "type": "PAN",
+        "start": 64,
+        "end": 74
+      }
+    ]
+  }
+]
+

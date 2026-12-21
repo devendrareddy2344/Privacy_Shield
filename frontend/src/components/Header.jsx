@@ -1,0 +1,21 @@
+import React from 'react'
+import { ShieldCheck, CircleHelp, Radio } from 'lucide-react'
+
+export function Header({ connection, provider, providerReady, onHelp }) {
+  return <header className="topbar">
+    <div className="topbar-inner">
+      <div className="brand"><div className="brand-icon"><ShieldCheck size={25} strokeWidth={2.2} /></div>
+        <span>Privacy Shield</span></div>
+      <div className="header-divider" />
+      <span className="workspace-label">Workspace</span>
+      <div className="header-actions">
+        <span className={'connection ' + (connection === 'online' ? 'online' : '')}>
+          <Radio size={14} /> {connection === 'online' ? 'Backend connected' : connection === 'checking' ? 'Connecting' : 'Backend offline'}
+        </span>
+        <span className="provider-label">{!providerReady ? 'Provider needs configuration' : provider === 'gemini' ? 'Gemini' : provider === 'mock' ? 'Local mock' : 'Provider unknown'}</span>
+        <button className="icon-button" onClick={onHelp} aria-label="How Privacy Shield works"><CircleHelp size={19} /></button>
+      </div>
+    </div>
+  </header>
+}
+
