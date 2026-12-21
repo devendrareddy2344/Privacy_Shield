@@ -6,6 +6,7 @@ import { ComparisonView } from './components/ComparisonView'
 import { DetectionSummary } from './components/DetectionSummary'
 import { categories } from './components/EntityHighlight'
 import { api } from './services/api'
+import { UsageMonitor } from './components/UsageMonitor'
 
 const initialMessage = 'Contact Ravi Kumar at 98765 43210 regarding order 45678. Please send the invoice to ravi@example.com.'
 const percent = n => (n * 100).toFixed(1) + '%'
@@ -108,7 +109,7 @@ export default function App() {
     finally { setEvaluating(false) }
   }
   return <>
-    <Header connection={connection} provider={provider} providerReady={providerReady} onHelp={() => setModal('help')} />
+    <Header connection={connection} provider={provider} providerReady={providerReady} onHelp={() => setModal('help')} onUsage={() => setModal('usage')} />
     <main className="workspace">
       <div className="hero">
         <div className="hero-kicker"><span className="kicker-line" /> PRIVACY WORKSPACE</div>
@@ -132,6 +133,7 @@ export default function App() {
       </button>)}</div>
     </Modal>}
     {modal === 'evaluation' && report && <Modal title="Sample evaluation" onClose={() => setModal('')}><Evaluation report={report} /></Modal>}
+    {modal === 'usage' && <Modal title="Gemini usage monitor" onClose={() => setModal('')}><UsageMonitor /></Modal>}
     {modal === 'help' && <Modal title="How Privacy Shield works" onClose={() => setModal('')}>
       <div className="help-list">
         <p><Shield size={20} /> <span><strong>Detect locally</strong>Private details are identified on the backend using local rules and a local language model.</span></p>

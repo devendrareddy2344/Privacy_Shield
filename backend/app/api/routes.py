@@ -7,6 +7,7 @@ from app.services.ai_service import ProviderConfigError, ProviderError
 from app.services.evaluation_service import evaluate, load_samples
 from app.services.gateway import Gateway
 from app.services.privacy_guard import PrivacyBlocked
+from app.services.usage_monitor import usage_store
 
 router = APIRouter()
 gateway = Gateway()
@@ -54,6 +55,16 @@ def process(request: MessageRequest):
 @router.get("/api/samples")
 def samples():
     return load_samples()
+
+
+@router.get("/api/usage")
+def usage(days: int = 28):
+    if days not in (1, 7, 28):
+        raise HTTPException(status_code=400, detail="Choose 1, 7, or 28 days.")
+    try:
+        return usage_store.summary(gateway.settings.gemini_model, days)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Local usage metrics are unavailable.") from None
 
 
 @router.post("/api/evaluate", response_model=EvaluationResponse)

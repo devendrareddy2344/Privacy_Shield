@@ -113,6 +113,14 @@ footer { display: flex; align-items: center; gap: 6px; justify-content: center; 
 .sample-item svg { flex-shrink: 0; margin-left: auto; }
 .sample-index { font-size: 12px; font-weight: 700; color: var(--blue); }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.usage-toolbar, .usage-period { display: flex; align-items: center; gap: 8px; }
+.usage-toolbar { justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; }
+.usage-period button { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 13px; color: var(--muted); background: white; }
+.usage-period button[aria-pressed="true"] { color: var(--blue-dark); background: #eef2ff; border-color: #bdcafa; }
+.usage-track { height: 5px; background: #dce4f1; border-radius: 4px; overflow: hidden; }
+.usage-track i { display: block; height: 100%; background: var(--blue); }
+.usage-table { max-height: 250px; overflow: auto; }
+.usage-button { min-height: 34px; }
 .modal-subtitle { margin: 20px 0 9px; font-size: 16px; font-weight: 700; }
 .table-wrap { overflow: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; text-align: left; }

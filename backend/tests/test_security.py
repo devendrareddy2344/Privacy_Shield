@@ -126,6 +126,8 @@ def test_gemini_http_payload_contains_only_guarded_text(monkeypatch):
     calls = []
 
     class Response:
+        status_code = 200
+
         def raise_for_status(self):
             pass
 

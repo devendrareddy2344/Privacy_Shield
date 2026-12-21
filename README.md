@@ -71,7 +71,7 @@ Copy .env.example to .env once and edit it locally. The file is ignored by Git.
 | --- | --- | --- |
 | AI_PROVIDER | mock | Set to gemini to opt in to external processing |
 | GEMINI_API_KEY | empty | Server-side API key |
-| GEMINI_MODEL | gemini-2.5-flash | Gemini model name |
+| GEMINI_MODEL | gemini-3.5-flash-lite | Gemini model name |
 | BACKEND_HOST | 127.0.0.1 | API bind address |
 | BACKEND_PORT | 8000 | API port |
 | FRONTEND_URL | http://localhost:5173 | Allowed direct browser origin |
@@ -145,4 +145,20 @@ The default Docker provider is mock. To opt into Gemini, configure AI_PROVIDER a
 Name recognition depends on language and context. Initials are not proof of identity, and similar full names are never automatically merged. Plain numeric strings may be ambiguous without labels. Only Indian mobile formats are recognized as phones. Restoration uses one spelling per token. The session cache is process-local and is not shared between workers. No persistent message history is kept by the application.
 
 Future work includes organization-specific evaluation sets, broader language support, stronger egress review, authenticated multi-user deployment and independent security testing.
+
+## Gemini usage monitor
+
+Open **Usage** in the dashboard header. The view refreshes every 15 seconds and offers today, 7-day and 28-day reports. It shows completed outbound Gemini attempts, successful responses, errors, HTTP 429 responses and provider-reported input and candidate output tokens. Mock calls and requests blocked before reaching Gemini are excluded. Missing token counts are excluded from totals and reported separately.
+
+The monitor stores only timestamps, model names, outcome/status and token counts in `backend/.local/usage.sqlite3`. It does not store messages, responses or keys. Records are pruned after 35 days on the next write. Docker uses a named volume for this directory. History starts when the monitor is installed and cannot be backfilled from Google.
+
+Daily windows use Pacific time. The minute window is a local rolling estimate based on completed calls. The monitor covers this backend and the currently configured model only. Google quotas can be shared across a project and can change. Check [Google AI Studio](https://aistudio.google.com/rate-limit?timeRange=last-28-days) for project-wide usage and active limits.
+
+Optionally add reference limits to `.env` using the values shown for your model and project in AI Studio.
+
+    GEMINI_RPM_LIMIT=0
+    GEMINI_INPUT_TPM_LIMIT=0
+    GEMINI_RPD_LIMIT=0
+
+Zero means no reference limit is displayed. These settings do not enforce quotas or change Google's limits. Restart the backend after editing `.env`. The read-only API is available at `GET /api/usage?days=28`.
 

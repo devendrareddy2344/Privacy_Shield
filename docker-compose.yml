@@ -9,7 +9,12 @@ services:
       FRONTEND_URL: http://localhost:5173
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_RPM_LIMIT: ${GEMINI_RPM_LIMIT:-0}
+      GEMINI_INPUT_TPM_LIMIT: ${GEMINI_INPUT_TPM_LIMIT:-0}
+      GEMINI_RPD_LIMIT: ${GEMINI_RPD_LIMIT:-0}
+    volumes:
+      - usage_data:/app/backend/.local
     ports:
       - "127.0.0.1:8000:8000"
   frontend:
@@ -20,4 +25,7 @@ services:
       - backend
     ports:
       - "127.0.0.1:5173:80"
+
+volumes:
+  usage_data:
 
