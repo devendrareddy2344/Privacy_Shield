@@ -8,6 +8,8 @@ services:
       BACKEND_PORT: 8000
       FRONTEND_URL: http://localhost:5173
       AI_PROVIDER: ${AI_PROVIDER:-mock}
+      PRIVACY_MODE: ${PRIVACY_MODE:-adaptive}
+      PRIVACY_ADMIN_TOKEN: ${PRIVACY_ADMIN_TOKEN:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       GEMINI_RPM_LIMIT: ${GEMINI_RPM_LIMIT:-0}

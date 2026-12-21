@@ -53,7 +53,7 @@ def test_provider_records_only_metadata(monkeypatch, tmp_path, status):
 
     monkeypatch.setattr(ai_service.httpx, "Client",
                         lambda **kwargs: client_type(transport=httpx.MockTransport(handle)))
-    provider = GeminiAI(Settings(provider="gemini", gemini_key="secret-key", gemini_model="test-model"))
+    provider = GeminiAI(Settings(privacy_mode="mask", provider="gemini", gemini_key="secret-key", gemini_model="test-model"))
     if status == 200:
         assert provider.process(ProtectedMessage("Contact [PERSON_1]."), "reply")
     else:

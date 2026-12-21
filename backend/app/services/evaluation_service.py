@@ -34,6 +34,7 @@ def evaluate(detector, sample_ids=None) -> EvaluationResponse:
         tp, fp, fn = truth & predicted, predicted - truth, truth - predicted
         for index, items in enumerate((tp, fp, fn)):
             for kind, _, _ in items:
+                totals.setdefault(kind, [0, 0, 0])
                 totals[kind][index] += 1
 
         def describe(items):

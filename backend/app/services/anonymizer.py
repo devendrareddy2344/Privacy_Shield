@@ -4,7 +4,7 @@ import re
 from app.services.mapping_vault import MappingVault
 from app.services.pii_detector import Detection
 
-TOKEN = re.compile(r"\[(?:PERSON|PHONE|EMAIL|BANK_ACCOUNT|PAN|AADHAAR|GSTIN)_[1-9][0-9]*\]")
+TOKEN = re.compile(r"\[(?:PERSON|PHONE|EMAIL|BANK_ACCOUNT|PAN|AADHAAR|GSTIN|PF_ACCOUNT|DATE_OF_BIRTH|ADDRESS|IFSC|UPI_ID|IP_ADDRESS|DEVICE_ID|LOAN_ID|TEMPORARY_PRIVATE|TEMPORARY_ENTITY|PRIVATE_INFO|CUSTOM_[A-Z_]{1,48})_[1-9][0-9]*\]")
 RESERVED_TOKEN = re.compile(r"\[[A-Z][A-Z_]*_[0-9]+\]")
 
 

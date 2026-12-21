@@ -17,6 +17,8 @@ def normalize_name(value: str) -> str:
 def entity_key(kind: str, value: str) -> str:
     if kind == "PERSON":
         return normalize_name(value)
+    if kind == "PF_ACCOUNT":
+        return "".join(c for c in value.upper() if c.isalnum())
     if kind in {"PHONE", "BANK_ACCOUNT", "AADHAAR"}:
         digits = "".join(c for c in value if c.isdigit())
         return digits[2:] if kind == "PHONE" and len(digits) == 12 and digits.startswith("91") else digits

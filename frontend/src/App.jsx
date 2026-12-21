@@ -7,9 +7,13 @@ import { DetectionSummary } from './components/DetectionSummary'
 import { categories } from './components/EntityHighlight'
 import { api } from './services/api'
 import { UsageMonitor } from './components/UsageMonitor'
+import { PrivacyIntelligence } from './components/PrivacyIntelligence'
 
 const initialMessage = 'Contact Ravi Kumar at 98765 43210 regarding order 45678. Please send the invoice to ravi@example.com.'
 const percent = n => (n * 100).toFixed(1) + '%'
+const categoryLabels = values => Array.isArray(values)
+  ? categories.filter(([key]) => values.includes(key)).map(([, label]) => label).join(', ')
+  : ''
 
 function Modal({ title, onClose, children }) {
   const ref = useRef(null)
@@ -37,7 +41,7 @@ function Evaluation({ report }) {
     </div>
     <h3 className="modal-subtitle">Performance by category</h3>
     <div className="table-wrap"><table><thead><tr><th>Category</th><th>Correct</th><th>False</th><th>Missed</th><th>F1</th></tr></thead>
-      <tbody>{categories.map(([key, label]) => <tr key={key}><td>{label}</td>
+      <tbody>{Object.keys(report.categories).map(key => [key, categories.find(([k]) => k === key)?.[1] || key.replaceAll('_', ' ')]).map(([key, label]) => <tr key={key}><td>{label}</td>
         <td>{report.categories[key].true_positives}</td><td>{report.categories[key].false_positives}</td>
         <td>{report.categories[key].missed}</td><td>{percent(report.categories[key].f1)}</td></tr>)}</tbody></table></div>
     <h3 className="modal-subtitle">Sample results</h3>
@@ -52,11 +56,12 @@ function Evaluation({ report }) {
 
 export default function App() {
   const [message, setMessage] = useState(initialMessage)
-  const [mode, setMode] = useState('reply')
+  const [mode, setMode] = useState('email')
   const [session] = useState(() => crypto.randomUUID())
   const [connection, setConnection] = useState('checking')
   const [provider, setProvider] = useState('')
   const [providerReady, setProviderReady] = useState(true)
+  const [privacyMode, setPrivacyMode] = useState('adaptive')
   const [result, setResult] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -73,8 +78,9 @@ export default function App() {
         const health = await api.health()
         if (!active) return
         setConnection('online'); setProvider(health.provider); setProviderReady(health.provider_ready !== false)
+        setPrivacyMode(['mask', 'adaptive'].includes(health.privacy_mode) ? health.privacy_mode : 'block')
         // Only the local mock may process the synthetic starter automatically.
-        if (health.provider === 'mock') {
+        if (health.provider === 'mock' && health.privacy_mode === 'mask') {
           const data = await api.process(initialMessage, session, 'reply')
           if (active) setResult(data)
         }
@@ -89,13 +95,38 @@ export default function App() {
   function edit(value) { setMessage(value); setResult(null); setError(''); setStatus('') }
   async function process() {
     setBusy(true); setResult(null); setError(''); setStatus('')
-    try { setResult(await api.process(message, session, mode)) }
+    try {
+      // This local check never calls the provider. The backend repeats it on process.
+      const check = await api.preflight(message)
+      if (!check.allowed) {
+        setStatus('Blocked')
+        const labels = categoryLabels(check.categories)
+        setError('Privacy warning. Private information detected' + (labels ? ' (' + labels + ')' : '') + '. Nothing was sent to AI.')
+        return
+      }
+      setResult(await api.process(message, session, mode))
+    }
     catch (e) {
       setStatus(e.response?.status === 422 ? 'Blocked' : 'Error')
-      setError(e.response?.status === 503 ? 'AI provider configuration is incomplete. Check the Gemini API key in .env and restart the backend.'
+      const detail = e.response?.data?.detail
+      const labels = categoryLabels(detail?.categories)
+      const providerErrors = {
+        AI_UPSTREAM_UNAVAILABLE: 'Gemini is temporarily unavailable (503). Please retry shortly.',
+        AI_RATE_LIMITED: 'Gemini rate limit reached. Wait before retrying.',
+        AI_CONFIGURATION_ERROR: 'Gemini rejected the credentials. Check the API key in .env.',
+        AI_MODEL_UNAVAILABLE: 'The configured Gemini model is unavailable. Check GEMINI_MODEL in .env.',
+        AI_NETWORK_ERROR: 'Could not reach Gemini. Check the network connection and retry.',
+      }
+      setError(providerErrors[detail?.code] || (detail?.code === 'PRIVATE_DATA_BLOCKED'
+        ? 'Privacy warning. Private information detected' + (labels ? ' (' + labels + ')' : '') + '. Nothing was sent to AI.'
+        : detail?.code === 'PRIVATE_OUTPUT_BLOCKED'
+        ? 'Privacy warning. The AI response was withheld' + (labels ? ' (' + labels + ')' : '') + '.'
+        : detail?.code === 'PRIVATE_AI_WARNING'
+        ? 'Privacy warning. The AI flagged possible private content. Its response was withheld.'
+        : e.response?.status === 503 ? 'AI provider configuration is incomplete. Check the Gemini API key in .env and restart the backend.'
         : e.response?.status === 422 ? 'Blocked. Privacy checks failed. Nothing was sent to AI.'
         : e.response?.status === 502 ? 'AI processing failed safely. No response was restored.'
-        : 'Processing failed. Check the backend and try again.')
+        : 'Processing failed. Check the backend and try again.'))
     } finally { setBusy(false) }
   }
   async function openSamples() {
@@ -109,13 +140,20 @@ export default function App() {
     finally { setEvaluating(false) }
   }
   return <>
-    <Header connection={connection} provider={provider} providerReady={providerReady} onHelp={() => setModal('help')} onUsage={() => setModal('usage')} />
+    <Header connection={connection} provider={provider} providerReady={providerReady} onHelp={() => setModal('help')} onUsage={() => setModal('usage')} onIntelligence={() => setModal('intelligence')} />
     <main className="workspace">
       <div className="hero">
         <div className="hero-kicker"><span className="kicker-line" /> PRIVACY WORKSPACE</div>
         <h1>Protect every conversation.</h1>
         <p>Hide private details before AI processing and restore them securely in your workspace.</p>
       </div>
+      {connection === 'online' && <p className="privacy-mode-note">
+        <LockKeyhole size={15} /> {privacyMode === 'adaptive'
+          ? 'Adaptive privacy mode: Mask unfamiliar fields locally and validate before AI.'
+          : privacyMode === 'block'
+          ? 'Privacy mode: Check locally before AI and withhold flagged responses.'
+          : 'Privacy mode: Mask detected private information before AI processing.'}
+      </p>}
       {error && <div className="alert" role="alert"><AlertTriangle size={19} />{error}
         <button className="icon-button" onClick={() => setError('')} aria-label="Dismiss error"><X size={16} /></button></div>}
       <MessageInput message={message} setMessage={edit} mode={mode}
@@ -134,6 +172,7 @@ export default function App() {
     </Modal>}
     {modal === 'evaluation' && report && <Modal title="Sample evaluation" onClose={() => setModal('')}><Evaluation report={report} /></Modal>}
     {modal === 'usage' && <Modal title="Gemini usage monitor" onClose={() => setModal('')}><UsageMonitor /></Modal>}
+    {modal === 'intelligence' && <Modal title="Adaptive Privacy Intelligence" onClose={() => setModal('')}><PrivacyIntelligence /></Modal>}
     {modal === 'help' && <Modal title="How Privacy Shield works" onClose={() => setModal('')}>
       <div className="help-list">
         <p><Shield size={20} /> <span><strong>Detect locally</strong>Private details are identified on the backend using local rules and a local language model.</span></p>

@@ -1,48 +1,30 @@
 # Privacy Shield
 
-Privacy Shield is a local privacy gateway for customer-message summaries and replies. It detects private details on the backend, substitutes tokens, validates the outbound text, and restores known tokens locally after processing. The default provider is a deterministic local mock.
+Privacy Shield is a local gateway for summarizing messages and drafting replies. It masks sensitive spans before calling the configured provider and restores recognized placeholders in the local backend. The default provider is the local mock. Gemini is opt-in.
 
-## Features
+## Adaptive Privacy Intelligence
 
-- Detects people, Indian phone numbers, emails, contextual bank accounts, PAN, Aadhaar and GSTIN.
-- Preserves ordinary prices, dates, order IDs and reference numbers where context distinguishes them.
-- Shows original text, validated outbound text and restored response side by side.
-- Offers 16 fictional samples with independent character-span labels and exact-match evaluation.
-- Blocks processing when detection, replacement, mapping or validation fails.
-- Supports an optional Gemini provider with additional restrictive outbound checks.
+The adaptive pipeline combines local regex and spaCy detection with contextual safeguards and a versioned rule registry. Each detection carries a method, confidence score and risk level. Scores are heuristic confidence values and are not calibrated probabilities.
+
+Seeded rules cover passport and driving licence numbers, card numbers, addresses, employee and customer IDs, medical record IDs and insurance policy numbers. Additional spaCy entities use request-local temporary tokens. They do not create persistent rules. Generic local masking also protects unfamiliar values. Set PRIVACY_AUTO_PROPOSE=true to opt into pending proposals for unfamiliar configured labels. An administrator must approve a validated version before it becomes active. New approved versions take effect on the next request without a restart.
+
+Mixed financial messages also have local detectors for birth dates, A/C numbers, IFSC codes, loan IDs, UPI IDs, IPv4 addresses and labeled device IDs. Contextual prices, data usage and payment counts are preserved where recognized.
+
+Rules use bounded, declarative validators for codes, digits, card-shaped numbers and text. Text values are capped at 240 characters; longer labeled values trigger the full-message temporary mask. The API accepts no regular expressions or executable code. Labels must be composed of words in backend/config/privacy_labels.json and end in an identifier or address term. An operator can extend that vocabulary locally with non-sensitive field terminology. Never add customer values to this file. Rule validation runs positive and negative synthetic examples and records true positives, false positives and misses.
+
+The adaptive engine uses the local spaCy model's entity labels, part-of-speech analysis and a snapshot of its vocabulary to distinguish ordinary prose from unfamiliar words. Contextual rules and identifier patterns take priority. Common medical specialties are treated as public vocabulary rather than organization identifiers. Unknown words and uncontextualized numbers are masked conservatively. This can hide ordinary text or miss a sensitive value, especially when a name is also an ordinary word. When content boundaries or outbound text cannot be confidently validated, the gateway temporarily replaces the entire message with a request-local token instead of retrying a partial mask. The AI receives only that token, so its reply may lack context. Broken detection, vault integrity or storage checks still prevent a provider call. Approved rules supplement the existing detector. Disabling a rule does not disable generic protection for a suspicious value.
 
 ## Architecture
 
-The React dashboard sends the original message to the local FastAPI backend. The gateway runs regex rules and a locally installed spaCy model. It normalizes identities, replaces spans using a request-local vault, and validates the resulting message before constructing or calling a provider. The provider receives only a ProtectedMessage. The vault is cleared in a finally block. The browser receives the requested original/outbound comparison and restored response, but no token mapping.
+Browser → local FastAPI → local detection and active rules → request-local vault → outbound validation → mock or Gemini → local response scan and restoration.
 
-    Browser → Local API → Local detection → Normalization and vault
-                                            ↓
-                                      Privacy guard
-                                            ↓
-                                      Mock or Gemini
-                                            ↓
-                                    Local restoration
+The provider receives validated masked text and a fixed instruction. Original messages and vault mappings are never written to the intelligence or usage databases. The browser displays the original, outbound text and locally restored reply. A raw private value generated by the provider is redacted where detected. The AI can also flag a concern while returning a sanitized reply.
 
-The frontend uses React, Vite, Tailwind CSS, Axios and Lucide icons. FastAPI and Pydantic provide typed HTTP endpoints. Python regex and spaCy keep detection on the machine. Pytest covers the pipeline and security boundary.
-
-## Project layout
-
-    backend/app/api/             HTTP routes
-    backend/app/core/            Environment settings
-    backend/app/models/          Request and response schemas
-    backend/app/services/        Detection, normalization, vault, guard, providers, evaluation
-    backend/app/utils/           Indian identifier validators
-    backend/tests/               Backend and security tests
-    frontend/src/components/     Dashboard components
-    frontend/src/services/       Local API client
-    sample_data/                 Synthetic messages and independent labels
-    docker-compose.yml           Optional local container deployment
+The intelligence database at backend/.local/intelligence.sqlite3 stores rule configurations, version decisions, metadata-only audit events and aggregate feedback. Audit records contain timestamps, categories, methods, confidence, risk, outcomes and version identifiers. They exclude message bodies, values, tokens, mappings and credentials. The usage database stores Gemini request metrics separately.
 
 ## Windows setup
 
-Install Python 3.12 or newer with compatible spaCy wheels, Node.js 22 or newer, and npm. Installing dependencies and the model requires internet access. Runtime detection does not download models.
-
-From PowerShell in the project root:
+From the project root in PowerShell
 
     Copy-Item .env.example .env
     python -m venv .venv
@@ -51,114 +33,101 @@ From PowerShell in the project root:
     npm ci
     Set-Location ..
 
-Start the backend in one terminal:
+Copy the example only for a new installation. Keep your existing .env if already configured. Install the spaCy model if it is not already available locally. Runtime detection does not download it.
 
-    Set-Location C:\Users\Krishna\Desktop\Privacy_Shield\backend
+    .\.venv\Scripts\python.exe -m spacy download en_core_web_sm
+
+Start the backend and frontend in separate terminals
+
+    Set-Location backend
     ..\.venv\Scripts\python.exe -m app.serve
 
-Start the frontend in another terminal:
-
-    Set-Location C:\Users\Krishna\Desktop\Privacy_Shield\frontend
+    Set-Location frontend
     npm run dev
 
-Open http://127.0.0.1:5173. Vite proxies /api and /health to 127.0.0.1:8000. The initial synthetic message is processed automatically only when the local mock is active. Choose Load samples to select another message.
+Open http://127.0.0.1:5173. Select Intelligence in the header to inspect activity and manage rules.
 
 ## Configuration
 
-Copy .env.example to .env once and edit it locally. The file is ignored by Git.
+| Variable | Purpose |
+| --- | --- |
+| AI_PROVIDER | mock by default, or gemini |
+| GEMINI_API_KEY | Server-side Gemini key when enabled |
+| GEMINI_MODEL | Gemini model identifier |
+| BACKEND_HOST / BACKEND_PORT | Local API bind address and port |
+| FRONTEND_URL | Allowed browser origin |
+| SPACY_MODEL | Locally installed spaCy model |
+| PERSON_ALIASES_FILE | Optional private local JSON name-alias file |
+| PRIVACY_MODE | adaptive by default, mask or block for legacy modes |
+| PRIVACY_AUTO_PROPOSE | false by default. Enable only to create persistent pending proposals |
+| PRIVACY_ADMIN_TOKEN | Administrator secret for rule changes and feedback |
+| PRIVACY_INTELLIGENCE_FILE | Optional absolute path to the SQLite registry |
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| AI_PROVIDER | mock | Set to gemini to opt in to external processing |
-| GEMINI_API_KEY | empty | Server-side API key |
-| GEMINI_MODEL | gemini-3.5-flash-lite | Gemini model name |
-| BACKEND_HOST | 127.0.0.1 | API bind address |
-| BACKEND_PORT | 8000 | API port |
-| FRONTEND_URL | http://localhost:5173 | Allowed direct browser origin |
-| SPACY_MODEL | en_core_web_sm | Installed local spaCy model |
-| PERSON_ALIASES_FILE | empty | Optional local JSON file of confirmed name aliases |
+Generate a strong administrator token locally
 
-The alias file maps a confirmed spelling to its canonical name, for example {"R. Kumar": "Ravi Kumar"}. Keep this file private and outside version control. Relative paths are resolved from the backend working directory. The Docker example does not mount an alias file. If changing the backend port, also update the Vite proxy in frontend/vite.config.js.
+    .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
 
-## Detection and normalization
+Put it in the local .env as PRIVACY_ADMIN_TOKEN, restart the backend, and enter it in Intelligence. The dashboard keeps the token in component memory. Rule changes are denied when no token is configured. Do not commit the token or expose the service publicly. Use TLS and authenticated deployment controls before sharing it beyond the local machine.
 
-Regex rules recognize structured identifiers and Indian mobile numbers. Bank numbers require nearby account context. Aadhaar uses a Verhoeff checksum and GSTIN uses its base-36 checksum. Recognizable labeled identifiers are still hidden when their checksums fail. A valid format or checksum cannot establish ownership or authenticity. The analysis response includes format_valid when applicable.
+Set AI_PROVIDER=gemini and GEMINI_API_KEY in .env to use Gemini. Restart the backend after changing environment settings. Only masked text is sent to the provider. The Gemini system instruction asks for a sanitized reply and a warning when it suspects private content.
 
-spaCy recognizes person names locally. Context rules supplement it for common introductions and lowercase names. Unicode normalization, case folding, punctuation and whitespace normalization unify equivalent spellings. An initial can resolve to a unique matching full name in the same message. Ambiguous initials remain separate. Confirmed aliases can resolve across messages. Session numbering uses keyed digests in a bounded, locked, expiring in-memory cache. Numbering can reset on eviction or server restart. Restoration values remain request-local. When multiple spellings share a token, restoration uses the longest spelling in that request.
+## Rule management
 
-## Security boundary
+1. Process a message such as "Pension identifier: PEN-483921". The unknown value is masked and a proposal may be created.
+2. Open Intelligence and review the pending rule and its synthetic validation result.
+3. Approve or reject it using the administrator token. Approval activates the rule immediately.
+4. Use Disable or Enable to change an approved rule's state. Changes to validator, threshold or risk create a pending version while the current approved version remains in service.
+5. Approve the new version or roll back to an earlier approved version.
 
-The guard checks span integrity, exact replacement, vault consistency, residual known values and a second local detection pass. Any failure prevents provider invocation. There is no fallback to the original message. Unknown response tokens cause a safe failure. Request validation errors do not echo input. The server disables access logging in its supplied launcher and sends no-store headers.
-
-Gemini is disabled by default. When enabled, outbound text must also pass a restricted vocabulary and contextual-number policy. This intentionally blocks many ordinary messages that cannot be confidently approved. The API key is sent in a header over HTTPS. The provider receives a fixed instruction and validated text only. No original message, vault or alias file is passed to the provider.
-
-The integration uses the [Gemini generateContent REST API](https://aistudio.google.com/api-reference/generate-content/generate-content). Model availability depends on the configured account and model name.
-
-Detection is imperfect. Local NER can miss names, ambiguous identifiers can be misclassified, and ordinary words can also be names. The outbound vocabulary reduces risk but cannot prove that arbitrary text contains no private information. Keep external processing disabled until the organization has reviewed the detector, egress policy and representative data. The included sample scores are not a production privacy guarantee. For production, add authentication, authorization, TLS, rate limits, controlled egress, operational logging review and a formal privacy assessment. Do not expose this local application to the public internet as configured.
+A rule threshold controls attribution to the custom category. Lower-confidence matches still receive generic masking. The system does not automatically activate unverified rules. Categories have tokens such as [CUSTOM_MEDICAL_RECORD_ID_1]. The per-request vault restores those tokens locally.
 
 ## API
 
-| Method | Path | Behavior |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | /health | Backend and provider status |
-| POST | /api/analyze | Entity spans and category counts |
-| POST | /api/anonymize | Validated anonymized message and spans |
-| POST | /api/process | Validate, process and restore a response |
-| GET | /api/samples | Synthetic messages and expected spans |
-| POST | /api/evaluate | Exact-span evaluation against sample labels |
+| GET | /health | Provider and mode status |
+| POST | /api/analyze | Local detection spans and metadata |
+| POST | /api/preflight | Local privacy check |
+| POST | /api/anonymize | Validated masked message |
+| POST | /api/process | Mask, process and restore |
+| GET | /api/samples | Synthetic examples |
+| POST | /api/evaluate | Exact-span synthetic evaluation |
+| GET | /api/usage | Local Gemini usage metrics |
+| GET | /api/rules | Rules and version history |
+| POST | /api/rules/propose | Propose a validated pending rule |
+| POST | /api/rules/approve | Approve the latest pending version |
+| POST | /api/rules/reject | Reject the latest pending version |
+| PUT | /api/rules/{rule_id} | Enable, disable or propose a version |
+| POST | /api/rules/{rule_id}/rollback | Select an approved version |
+| GET | /api/audit | Recent metadata-only events |
+| GET | /api/intelligence/summary | Activity and rule statistics |
+| POST | /api/intelligence/feedback | Record a false-positive or miss count |
 
-Message requests accept a message, optional UUID session_id and mode of reply or summary. Evaluation accepts an optional sample_ids list. A privacy failure returns HTTP 422. Provider failures return HTTP 502. API documentation is available at /docs on the backend.
+All rule mutations and feedback require X-Admin-Token. A proposal accepts label, validator, threshold and risk. Validators are code, digits, text or card. Risk is low, medium, high or critical. Approve and reject accept rule_id. Rollback accepts version. The interactive API reference is at /docs.
 
-## Samples and evaluation
+## Evaluation and monitoring
 
-The dataset includes all seven categories, repeated name and phone variants, and negative cases for prices, dates, invoices, orders and tracking references. All identifiers are fictional test strings and are not verified credentials.
+The sample dataset includes fictional identifiers, ordinary numbers and newer categories. Evaluation compares exact category and character spans against synthetic labels. Precision, recall and F1 are reported along with missed and false-positive spans. Pending categories can appear as misses until approved. Evaluation runs locally and does not send samples to Gemini.
 
-Evaluation compares predicted type and exact character offsets with independently written labels. Precision is TP / (TP + FP), recall is TP / (TP + FN), and F1 is their harmonic mean. Zero denominators produce zero. Reports include category metrics and caught, missed and falsely detected spans per synthetic case. A true_negative case is a negative sample with no predictions. Metrics count mentions, while session tokens identify normalized entities.
+Intelligence shows known and unknown detections, pending and active rules, masking outcomes, blocked requests, reported false positives and misses, rule versions and audit activity. Feedback is an aggregate administrator report. It does not store the message or value.
+
+Usage shows completed Gemini attempts, errors, rate limits and provider-reported tokens. Optional GEMINI_RPM_LIMIT, GEMINI_INPUT_TPM_LIMIT and GEMINI_RPD_LIMIT are reference values for the dashboard. They do not enforce quotas. Google project-wide usage is available in [Google AI Studio](https://aistudio.google.com/rate-limit?timeRange=last-28-days).
 
 ## Tests
-
-From the project root:
 
     Set-Location backend
     ..\.venv\Scripts\python.exe -m pytest -q
     Set-Location ..\frontend
     npm run build
-    npm test
-    Set-Location ..
 
-The backend suite includes a spy provider that must receive zero calls on detection, anonymization, mapping and guard failures. Real Gemini calls are not part of the tests.
+Tests use local or spy providers and do not call Gemini.
 
 ## Docker
 
-With Docker installed, run from the project root:
-
     docker compose up --build
 
-Open http://localhost:5173. The frontend container proxies API requests to the backend. Both published ports bind to loopback. Stop with:
+Open http://localhost:5173. The compose volume stores local SQLite metadata. Set the provider and administrator token in .env as needed. Stop with docker compose down.
 
-    docker compose down
+## Limitations
 
-The default Docker provider is mock. To opt into Gemini, configure AI_PROVIDER and GEMINI_API_KEY in the local .env before starting. The image build downloads dependencies and the local model.
-
-## Limitations and future work
-
-Name recognition depends on language and context. Initials are not proof of identity, and similar full names are never automatically merged. Plain numeric strings may be ambiguous without labels. Only Indian mobile formats are recognized as phones. Restoration uses one spelling per token. The session cache is process-local and is not shared between workers. No persistent message history is kept by the application.
-
-Future work includes organization-specific evaluation sets, broader language support, stronger egress review, authenticated multi-user deployment and independent security testing.
-
-## Gemini usage monitor
-
-Open **Usage** in the dashboard header. The view refreshes every 15 seconds and offers today, 7-day and 28-day reports. It shows completed outbound Gemini attempts, successful responses, errors, HTTP 429 responses and provider-reported input and candidate output tokens. Mock calls and requests blocked before reaching Gemini are excluded. Missing token counts are excluded from totals and reported separately.
-
-The monitor stores only timestamps, model names, outcome/status and token counts in `backend/.local/usage.sqlite3`. It does not store messages, responses or keys. Records are pruned after 35 days on the next write. Docker uses a named volume for this directory. History starts when the monitor is installed and cannot be backfilled from Google.
-
-Daily windows use Pacific time. The minute window is a local rolling estimate based on completed calls. The monitor covers this backend and the currently configured model only. Google quotas can be shared across a project and can change. Check [Google AI Studio](https://aistudio.google.com/rate-limit?timeRange=last-28-days) for project-wide usage and active limits.
-
-Optionally add reference limits to `.env` using the values shown for your model and project in AI Studio.
-
-    GEMINI_RPM_LIMIT=0
-    GEMINI_INPUT_TPM_LIMIT=0
-    GEMINI_RPD_LIMIT=0
-
-Zero means no reference limit is displayed. These settings do not enforce quotas or change Google's limits. Restart the backend after editing `.env`. The read-only API is available at `GET /api/usage?days=28`.
-
+Detection cannot guarantee recognition of every private value. Unlabeled values, names that are also ordinary words, unfamiliar languages and ambiguous numbers remain difficult. The rule vocabulary and synthetic validation examples require organization-specific review. Card rules mask card-shaped values even when a checksum is invalid. Review representative synthetic evaluation sets and conduct a security assessment before processing real customer data. A failed detector, unavailable registry or invalid mapping prevents outbound processing. Keep the backend on loopback and review deployment logging, access control and egress before production use.

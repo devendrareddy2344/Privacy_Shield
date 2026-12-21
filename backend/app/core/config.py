@@ -1,6 +1,7 @@
 """Configuration is read locally. External processing is opt-in."""
 import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -17,4 +18,9 @@ class Settings:
     backend_host: str = os.getenv("BACKEND_HOST", "127.0.0.1")
     backend_port: int = int(os.getenv("BACKEND_PORT", "8000"))
     aliases_file: str = os.getenv("PERSON_ALIASES_FILE", "")
+    privacy_mode: str = os.getenv("PRIVACY_MODE", "adaptive")
+    auto_propose: bool = os.getenv("PRIVACY_AUTO_PROPOSE", "false").lower() == "true"
+    intelligence_file: str = os.getenv("PRIVACY_INTELLIGENCE_FILE", str(
+        Path(__file__).resolve().parents[2] / ".local" / "intelligence.sqlite3"))
+    admin_token: str = os.getenv("PRIVACY_ADMIN_TOKEN", "")
 

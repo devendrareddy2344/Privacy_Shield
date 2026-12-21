@@ -82,7 +82,7 @@ def test_tampered_outgoing_blocked(monkeypatch):
 
 def test_external_unknown_words_blocked():
     spy = SpyAI()
-    gateway = Gateway(detector=FixedDetector(), provider=spy, settings=Settings(provider="gemini"))
+    gateway = Gateway(detector=FixedDetector(), provider=spy, settings=Settings(privacy_mode="mask", provider="gemini"))
     with pytest.raises(PrivacyBlocked):
         gateway.run(MessageRequest(message="Contact Xylophona."), True)
     assert not spy.calls
@@ -90,7 +90,7 @@ def test_external_unknown_words_blocked():
 
 def test_external_approved_text_and_unlabeled_numbers():
     spy = SpyAI()
-    gateway = Gateway(detector=FixedDetector(), provider=spy, settings=Settings(provider="gemini"))
+    gateway = Gateway(detector=FixedDetector(), provider=spy, settings=Settings(privacy_mode="mask", provider="gemini"))
     result = gateway.run(MessageRequest(message="Contact Ravi Kumar."), True)
     assert result.status == "PROTECTED"
     assert spy.calls == ["Contact [PERSON_1]."]
@@ -149,7 +149,7 @@ def test_gemini_http_payload_contains_only_guarded_text(monkeypatch):
             return Response()
 
     monkeypatch.setattr(ai_service.httpx, "Client", Client)
-    gateway = Gateway(detector=FixedDetector(), settings=Settings(provider="gemini", gemini_key="test-key"))
+    gateway = Gateway(detector=FixedDetector(), settings=Settings(privacy_mode="mask", provider="gemini", gemini_key="test-key"))
     result = gateway.run(MessageRequest(message="Contact Ravi Kumar."), True)
     assert result.final_response == "Hello Ravi Kumar."
     assert len(calls) == 1
@@ -158,6 +158,7 @@ def test_gemini_http_payload_contains_only_guarded_text(monkeypatch):
     assert payload["headers"]["x-goog-api-key"] == "test-key"
     assert "Ravi Kumar" not in str(payload["json"])
     assert "[PERSON_1]" in str(payload["json"])
+    assert "[PRIVACY_WARNING]" in payload["json"]["systemInstruction"]["parts"][0]["text"]
 
 
 def test_reserved_token_blocked():

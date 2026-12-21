@@ -18,7 +18,8 @@ export function MessageInput({ message, setMessage, mode, setMode, busy, onProce
       <div className="action-group">
         <label className="mode-label">Task
           <select value={mode} onChange={e => setMode(e.target.value)} disabled={busy}>
-            <option value="reply">Write reply</option><option value="summary">Summarize</option>
+          <option value="email">Draft email reply</option><option value="reply">Write chat reply</option>
+          <option value="summary">Summarize</option>
           </select>
         </label>
         <button className="primary" onClick={onProcess} disabled={busy || !online || !message.trim()}>

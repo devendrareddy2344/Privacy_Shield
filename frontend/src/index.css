@@ -41,6 +41,7 @@ h1, h2, h3, p { margin: 0; }
 .kicker-line { width: 22px; height: 3px; border-radius: 3px; background: #4864d5; }
 .hero h1 { font-size: clamp(32px, 3.2vw, 47px); line-height: 1.12; letter-spacing: -2.2px; font-weight: 750; color: #17223a; }
 .hero p { color: var(--muted); font-size: 16px; line-height: 1.5; margin-top: 9px; }
+.privacy-mode-note { display: flex; align-items: center; gap: 8px; color: #36517c; background: #eaf0fc; border: 1px solid #d5e0f4; border-radius: 9px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 2px 5px #263d6510; }
 .composer, .summary { padding: 22px 24px; }
 .section-heading, .summary-heading, .section-title, .stage-head, .composer-actions, .action-group { display: flex; align-items: center; }
@@ -88,8 +89,11 @@ h1, h2, h3, p { margin: 0; }
 .entity-PAN { color: #9b3a58; background: #ffe4ed; }
 .entity-AADHAAR { color: #925018; background: #ffe8cc; }
 .entity-GSTIN { color: #196249; background: #dff5e9; }
+.entity-PF_ACCOUNT { color: #77440b; background: #ffebc7; }
+.entity-PRIVATE_INFO { color: #8e3151; background: #ffe2ed; }
+.pf-flag { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #fff1d9; color: #77440b; font-size: 13px; font-weight: 600; }
 .summary-heading { justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.count-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 9px; margin-top: 18px; }
+.count-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 9px; margin-top: 18px; }
 .count-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 7px; background: #f8faff; border: 1px solid #e2e8f1; border-radius: 10px; padding: 12px; min-width: 0; }
 .count-tile span { color: #5d6c82; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .count-tile strong { font-size: 23px; font-weight: 720; line-height: 1.1; letter-spacing: -.8px; }
@@ -98,6 +102,8 @@ h1, h2, h3, p { margin: 0; }
 .dot-PERSON { background: #6171dc; } .dot-PHONE { background: #d8993f; }
 .dot-EMAIL { background: #9e6bd4; } .dot-BANK_ACCOUNT { background: #3993bb; }
 .dot-PAN { background: #ce668b; } .dot-AADHAAR { background: #dc8842; } .dot-GSTIN { background: #42a47c; }
+.dot-PF_ACCOUNT { background: #bd7c25; }
+.dot-PRIVATE_INFO { background: #bd5278; }
 .summary-note, footer { color: #68778e; font-size: 12px; }
 .summary-note { margin-top: 13px; line-height: 1.5; }
 footer { display: flex; align-items: center; gap: 6px; justify-content: center; margin-top: 20px; }
@@ -157,3 +163,6 @@ th { color: var(--muted); font-weight: 650; }
 }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
+.intel-label { display: flex; flex-direction: column; gap: .35rem; margin: .5rem 0; font-size: .9rem; }
+.intel-label input, .intel-label select { padding: .55rem; border: 1px solid #cbd5e1; border-radius: .45rem; background: white; color: #1e293b; }
+.intel-form, .intel-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }

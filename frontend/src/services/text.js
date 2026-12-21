@@ -14,7 +14,7 @@ export function splitOriginal(text, entities) {
 }
 
 export function splitTokens(text) {
-  return text.split(/(\[(?:PERSON|PHONE|EMAIL|BANK_ACCOUNT|PAN|AADHAAR|GSTIN)_\d+\])/g)
+  return text.split(/(\[(?:PERSON|PHONE|EMAIL|BANK_ACCOUNT|PAN|AADHAAR|GSTIN|PF_ACCOUNT|DATE_OF_BIRTH|ADDRESS|IFSC|UPI_ID|IP_ADDRESS|DEVICE_ID|LOAN_ID|TEMPORARY_PRIVATE|TEMPORARY_ENTITY|PRIVATE_INFO|CUSTOM_[A-Z_]+)_\d+\])/g)
     .map(part => {
       const match = part.match(/^\[([A-Z_]+)_\d+\]$/)
       return { text: part, ...(match ? { type: match[1] } : {}) }

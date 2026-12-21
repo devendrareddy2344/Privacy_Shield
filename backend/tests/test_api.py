@@ -49,7 +49,7 @@ def test_all_synthetic_samples_process():
 
 
 def test_missing_provider_key_is_reported_safely(monkeypatch):
-    monkeypatch.setattr(routes, "gateway", Gateway(settings=Settings(provider="gemini", gemini_key="")))
+    monkeypatch.setattr(routes, "gateway", Gateway(settings=Settings(privacy_mode="mask", provider="gemini", gemini_key="")))
     assert client.get("/health").json()["provider_ready"] is False
     response = client.post("/api/process", json={"message": "Contact Ravi Kumar."})
     assert response.status_code == 503

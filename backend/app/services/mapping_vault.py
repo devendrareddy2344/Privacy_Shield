@@ -8,6 +8,8 @@ from app.services.pii_detector import Detection
 class MappingVault:
     def __init__(self, numbers: SessionNumbers, session: UUID | None = None, aliases=None):
         self._numbers = numbers
+        self._temporary_numbers = SessionNumbers()
+        self._temporary_session = uuid4()
         self._session = session or uuid4()
         self._values: dict[str, str] = {}
         self._keys: dict[str, str] = {}
@@ -18,7 +20,10 @@ class MappingVault:
         spans = {}
         for item in detections:
             key = names[normalize_key(item.value)] if item.type == "PERSON" else entity_key(item.type, item.value)
-            token = self._numbers.token(self._session, item.type, key)
+            if item.type.startswith("TEMPORARY_"):
+                token = self._temporary_numbers.token(self._temporary_session, item.type, key)
+            else:
+                token = self._numbers.token(self._session, item.type, key)
             if token in self._keys and self._keys[token] != key:
                 raise ValueError("Token collision")
             self._keys[token] = key

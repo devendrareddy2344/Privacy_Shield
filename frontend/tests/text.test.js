@@ -13,3 +13,8 @@ test('only known placeholders receive a category', () => {
   assert.equal(parts.filter(p => p.type).length, 1)
   assert.equal(parts.find(p => p.type).type, 'PHONE')
 })
+
+test('approved custom category placeholders are highlighted', () => {
+  const parts = splitTokens('Review [CUSTOM_MEDICAL_RECORD_ID_1].')
+  assert.equal(parts.find(p => p.type).type, 'CUSTOM_MEDICAL_RECORD_ID')
+})

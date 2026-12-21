@@ -5,12 +5,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes import router
+from app.api.intelligence import router as intelligence_router
 from app.core.config import Settings
 
 app = FastAPI(title="Privacy Shield", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=[Settings().frontend_url],
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "PUT"], allow_headers=["Content-Type", "X-Admin-Token"])
 app.include_router(router)
+app.include_router(intelligence_router)
 
 
 @app.exception_handler(RequestValidationError)
